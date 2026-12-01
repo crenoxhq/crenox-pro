@@ -82,7 +82,7 @@ custom_signatures:
 # 4. Global Allowlists (Tokens, File Paths, and Regex Patterns)
 # Allowlisted secrets are masked on read (e.g., QAWL********efgh) and safely preserved on update.
 # Plaintext revelation requires administrative step-up authentication.
-# Note: Wildcard characters (*, ?, [], {}) are not permitted in tokens or patterns.
+# Note: Wildcards (*, ?, [], {}) are prohibited in tokens; allowlist.patterns permits bounded regex classes/quantifiers (e.g., [0-9]+, {32}) while rejecting unconstrained globs (*, ?, .*, .+).
 allowlist:
   tokens:
     - "approved_mock_token_1234567890"
@@ -97,6 +97,7 @@ allowlist:
 scan_engine:
   entropy_threshold: 4.5          # Default: 4.5 (Valid range: 2.0 to 6.0)
   min_secret_length: 12           # Minimum token length before entropy calculation (Valid range: 4 to 64)
+  max_file_size_bytes: 104857600  # Streaming switch threshold (default 100 MB; licensed scans stream larger files via 64 KB buffers rather than skipping them)
   exclude_extensions:
     - ".lock"
     - ".sum"
@@ -136,6 +137,10 @@ security_enforcement:
 
 > [!NOTE]
 > By default, `GET /api/v1/config/export` exports allowlist tokens in masked format. To export tokens in plaintext for backup or migration, specify `?unmasked=true`.
+>
+> **File Size Behavior (`max_file_size_bytes`) & `exclude_paths`**:
+> - On **licensed workstations**, `max_file_size_bytes` does **not** skip scanning oversized files — all files are inspected regardless of size. Files exceeding this threshold automatically switch from in-memory scanning to constant-memory `64 KB` streaming (`ScanReader`). Only **un-enrolled evaluation mode** enforces a hard `512 KB` per-file staged limit.
+> - Paths listed under `exclude_paths` (such as `locales/`, `i18n/`, `vendor/`, or `node_modules/`) suppress generic password keyword noise and entropy heuristics while continuing to detect high-confidence structured tokens (e.g., `ghp_`, `AKIA`).
 
 ---
 
@@ -224,7 +229,7 @@ Custom detection rules require an anchor prefix to guarantee optimal performance
 ### 5.2 Anti-Evasion Normalization & Token Boundary Analysis
 To defeat intentional obfuscation, bypass attempts, and encoding evasion techniques:
 - **Unicode & BiDi De-obfuscation**: Strips zero-width characters (`\u200B`, `\u200C`, `\u200D`), byte-order marks (`\uFEFF`), word joiners (`\u2060`), and bidirectional override control characters (`\u200E`, `\u200F`, `\u202A`–`\u202E`, `\u2066`–`\u2069`, `\u061C`, `\u0085`) designed to visually conceal secrets.
-- **Encoding Normalization**: Unescapes JSON unicode escapes (`\u00XX`) and decodes URL percent-encoded printable ASCII characters (`%XX`) prior to pattern evaluation.
+- **Encoding Normalization**: Unescapes JSON unicode escapes (`\u00XX`), C/Python hex escapes (`\xXX`), raw hexadecimal blobs, numeric HTML entities, same-line string concatenation, and URL percent-encoded printable ASCII characters (`%XX`) prior to pattern evaluation.
 - **Delimiter-Bounded Extraction**: Analyzes candidate credentials bounded by structural delimiters (quotes, backticks, parentheses, brackets, assignment operators `=`, `:`, `:=`, or query string separators).
 - **Identifier Boundary Protection**: Enforces whole-word boundary rules on keyword signatures to eliminate false positives on benign code identifiers (e.g., distinguishing `tcf_exts_for_each_action` from Cloudflare tokens) while maintaining uncompromised detection for high-confidence anchored credentials (`ghp_`, `AKIA`, `sk_live_`).
 

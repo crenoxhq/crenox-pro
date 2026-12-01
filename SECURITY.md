@@ -11,7 +11,7 @@ Security updates and vulnerability patches are actively delivered for supported 
 | Release Channel | Supported | Status | Servicing Tier |
 | :--- | :---: | :--- | :--- |
 | `1.0.0` (Stable GA / `Protection v1`) | Yes | Active Support | Security patches, maintenance, signature catalog updates |
-| `1.0.1-beta` (Pre-Release / `Protection v1.1`) | Yes | Beta Pre-Release | Pre-release fixes and feature validation (`beta` OTA channel) |
+| `1.0.1-rc.1` (Pre-Release / `Protection v1.1`) | Yes | Release Candidate | Release candidate validation prior to general availability (`beta` OTA channel) |
 | Prior Releases (`0.x`) | No | End of Life (EOL) | Unsupported |
 
 ---

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1-rc.1] - 2026-12-01 (Release Candidate)
+
+### Added
+- **Historical Test Coverage Flag (`--include-tests`)**: Added `--include-tests` to `crenox scan --history` to explicitly include test directories and files during repository audits regardless of default `skip_test_files: true` policy settings.
+- **Policy Streaming Threshold (`max_file_size_bytes`)**: Wired `scan_engine.max_file_size_bytes` across YAML templates, API policy configuration, and runtime evaluation. On licensed workstations, files exceeding this threshold automatically switch to 64 KB constant-memory streaming rather than being skipped; unlicensed evaluation mode continues enforcing the `512 KB` staged quota.
+- **Expanded Normalization & Signature Coverage**: Added hexadecimal escape and raw hex decoding, numeric HTML entity decoding, same-line string concatenation assembly, JWK private key detection (while keeping public JWKS endpoints clean), and updated Microsoft Teams `webhookb2` signatures.
+
+### Changed
+- **False-Positive Mode & Path Exclusions**: Unified `false_positive_mode: "strict"` behavior across staged, worktree, and streaming `ScanReader` paths, and refined `exclude_paths` (such as `locales/` and `i18n/`) to suppress generic keyword noise while still catching high-confidence credentials.
+- **Policy Validation & Upgrade Continuity**: Enabled bounded regex character classes and quantifiers (`[]`, `{}`, `+`) in `allowlist.patterns`, preserved upgrade defaults cleanly from `v1.0.0`, and refined multi-call fleet session continuity and hook health verification.
+
+---
+
 ## [1.0.1-beta] - 2026-11-18 (Pre-Release)
 
 ### Added
@@ -51,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Process Memory & Runtime Hardening**: Ephemeral credential ingestion, core dump suppression, and environment boundary enforcement.
 - **Distribution & Updates**: Authenticated agent downloads via single-use tickets with target OS binary format verification, `X-Crenox-SHA256` headers, and dual-channel (`stable` and `beta`) signed OTA update manifests.
 
+[1.0.1-rc.1]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md
 [1.0.1-beta]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md
 [1.0.0]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md
 [0.0.1-beta]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md

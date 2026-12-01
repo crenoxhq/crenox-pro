@@ -266,10 +266,13 @@ crenox scan [flags]
 | `--max-commits` | `0` (all) | Limit number of historical commits scanned |
 | `--workers` | `0` (auto CPU cores) | Number of concurrent scan worker threads |
 | `--no-dedup` | `false` | Disable blob deduplication optimization during history scanning |
+| `--include-tests` | `false` | Include test files and directories when scanning history (overrides `skip_test_files: true`) |
 
 > [!NOTE]
 > **Staged vs. Unstaged Changes**: Default scanning evaluates files staged in the Git Index (`git diff --cached`). If the staging index contains zero files but unstaged changes exist in the working directory, `crenox scan` outputs an informational notice:
 > `crenox: notice: Working tree has unstaged modifications. Stage changes with 'git add <file>' to include them in pre-commit scan.`
+>
+> **Test Directory Defaults & `--include-tests`**: By default, `skip_test_files: true` omits standard test files and directories to minimize noise from unit-test fixtures during daily commits. Pass `--include-tests` alongside `--history` to override this exclusion during full repository audits or benchmarks (use `--include-tests` only with `--history`).
 >
 > Historical scans configure Git with `core.bigFileThreshold=1g` (up to 1GB per file). Skipped binary or oversized files emit a warning: `crenox: [WARN] git history: skipped large file or binary diff: <path>`.
 
