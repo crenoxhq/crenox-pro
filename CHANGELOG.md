@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1-rc.2] - 2026-12-13 (Release Candidate)
+
+### Fixed
+- **Workstation Sync Credential Retention**: Prevented `crenox sync` executed outside a Git repository from clearing `device_token` in the global workstation configuration.
+- **License Activation Re-Keying**: Preserved `agent_key` and controller settings across unlicensed initialization, restarts, and live license activation (`/api/v1/license/renew`).
+- **Windows `-auto-tls` Installer Syntax**: Fixed `/install.ps1` parameter default emission to valid PowerShell boolean syntax (`$true` / `$false`).
+- **Context Redaction**: Extended terminal and historical scan context masking to redact split and concatenated token literals completely.
+- **Fresh Repository Hook Integrity**: Eliminated false-positive `TAMPER_DETECTED` events on the first commit of newly initialized or cloned repositories already protected by active global Git hooks.
+- **YAML Policy Contact Preservation**: Preserved `notifications.<rule>.contact` end-to-end across YAML import/export, policy sync, and blocked-commit output.
+- **CLI & API Parity**: Added the required `--token` flag to blocked-commit bypass hints, aligned missing-flag exit codes to `2` (`USAGE`), stopped HTML closing tags from extending matched secret tokens, removed duplicate PascalCase keys from history scan and purge backup JSON responses, and cleaned CLI help text.
+
+### Security & Performance
+- **Workstation Role Verification**: Added cryptographic signing and integrity verification for workstation RBAC seat roles during enrollment and synchronization.
+- **Hardware Migration Enforcement**: Aligned enrollment token issuance with hardware migration grace window verification (`403 NODE_LOCK_EXPIRED` after expiry).
+- **Step-Up Authentication Enforcement**: Enforced administrator password re-verification (`X-Crenox-Admin-Password` header or `POST` `password` field, returning `403 STEP_UP_AUTH_REQUIRED` otherwise) for `/api/v1/config/allowlist/reveal` and `/api/v1/config/export?unmasked=true`.
+- **OTA & Air-Gapped Hardening**: Added `CRENOX_OTA_OFFLINE=true` zero-outbound mode, SemVer-ordered channel resolution (`stable`/`beta`), writable `<db-dir>/agents/` staging for hardened `systemd` units, and direct sealed-binary upload support in the web console without requiring a separate detached signature.
+- **CSV Export Hardening**: Switched `/api/v1/audit/export?format=csv` to strict RFC 4180 CSV encoding with spreadsheet formula-injection neutralization.
+- **Executive Report Improvements**: Cached the weekly HTML report template once per process, computed compliance score and interception efficacy dynamically from audit telemetry, and reported accurate heap memory metrics.
+
+---
+
 ## [1.0.1-rc.1] - 2026-12-01 (Release Candidate)
 
 ### Added
@@ -64,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Process Memory & Runtime Hardening**: Ephemeral credential ingestion, core dump suppression, and environment boundary enforcement.
 - **Distribution & Updates**: Authenticated agent downloads via single-use tickets with target OS binary format verification, `X-Crenox-SHA256` headers, and dual-channel (`stable` and `beta`) signed OTA update manifests.
 
+[1.0.1-rc.2]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md
 [1.0.1-rc.1]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md
 [1.0.1-beta]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md
 [1.0.0]: https://github.com/crenoxhq/crenox-pro/blob/main/CHANGELOG.md

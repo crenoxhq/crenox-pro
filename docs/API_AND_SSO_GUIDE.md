@@ -97,7 +97,7 @@ The table below lists all endpoints exposed by `crenox-master`:
 | `GET` | `/api/v1/config/catalog` | Admin Bearer | List full catalog of built-in and Pro secret detection rules |
 | `GET` | `/api/v1/config/export` | Admin Bearer | Export central ruleset as annotated YAML (`crenox-pro.yaml`) |
 | `POST` | `/api/v1/config/import` | Admin Bearer | Upload and validate external YAML ruleset |
-| `POST`, `GET` | `/api/v1/config/allowlist/reveal` | Admin Bearer | Reveal plaintext allowlist secret with immutable audit logging |
+| `POST`, `GET` | `/api/v1/config/allowlist/reveal` | Admin Bearer + Step-Up | Reveal plaintext allowlist secret with step-up re-authentication and immutable audit logging |
 | **Executive Reporting & Diagnostics** | | | |
 | `GET` | `/api/v1/report/weekly` | Admin Bearer | Generate executive HTML compliance report |
 | `GET` | `/api/v1/system/logs` | Admin Bearer | Retrieve system execution and security log events |
@@ -535,21 +535,23 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" https://crenox-master:8443/api/v1/c
 When updating configuration via API or console, masked tokens (`********`) are automatically preserved as-is. This prevents inadvertent modification or clearing of active allowlist entries.
 
 #### C. Audited Secret Reveal: `POST /api/v1/config/allowlist/reveal` or `GET /api/v1/config/allowlist/reveal`
-Administrative users requiring full plaintext visibility (such as key rotation audits) can reveal masked allowlist secrets by zero-based index or token query. Every reveal operation is permanently recorded in the immutable audit ledger.
+Administrative users requiring full plaintext visibility (such as key rotation audits) can reveal masked allowlist secrets by zero-based index or token query. When local administrator password authentication is configured, step-up re-authentication is mandatory via the `password` JSON field (on `POST`) or `X-Crenox-Admin-Password` request header; missing or invalid credentials return `403 Forbidden` (`STEP_UP_AUTH_REQUIRED`). Every reveal attempt is recorded in the immutable audit ledger.
 
-**Request (JSON Body):**
+**Request (JSON Body — Recommended):**
 ```bash
 curl -X POST https://crenox-master:8443/api/v1/config/allowlist/reveal \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "index": 0
+    "index": 0,
+    "password": "<ADMIN_PASSWORD>"
   }'
 ```
 
-**Alternative Request (Query Parameter):**
+**Alternative Request (Query Parameter + Step-Up Header):**
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Crenox-Admin-Password: <ADMIN_PASSWORD>" \
   "https://crenox-master:8443/api/v1/config/allowlist/reveal?index=0"
 ```
 
@@ -568,11 +570,12 @@ Exports the active policy configuration in YAML format.
 
 | Parameter | Type | In | Description |
 | :--- | :--- | :--- | :--- |
-| `unmasked` | boolean | query | When set to `true`, allowlist tokens are exported in plaintext. Default is `false` (tokens are masked). |
+| `unmasked` | boolean | query | When set to `true`, allowlist tokens are exported in plaintext (requires `X-Crenox-Admin-Password` step-up header when local password auth is active). Default is `false` (tokens are masked). |
 
 **Request:**
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "X-Crenox-Admin-Password: <ADMIN_PASSWORD>" \
   "https://crenox-master:8443/api/v1/config/export?unmasked=true" \
   -o crenox-pro-backup.yaml
 ```
@@ -580,7 +583,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 #### E. Configuration Validation Rules: `PUT /api/v1/config`
 
 The configuration API enforces the following validation constraints:
-- **Allowlist Tokens & Patterns**: Must not contain wildcard characters (`*`, `?`, `[`, `]`, `{`, `}`). Violations return HTTP 400 (`INVALID_ALLOWLIST_TOKEN` or `INVALID_ALLOWLIST_PATTERN`).
+- **Allowlist Tokens & Patterns**: Tokens prohibit wildcard characters (`*`, `?`, `[`, `]`, `{`, `}`); `allowlist.patterns` permits bounded regular expression character classes and quantifiers (`[0-9]{8}`, `+`) while rejecting unconstrained globs (`*`, `?`, `.*`, `.+`). Violations return HTTP 400 (`INVALID_ALLOWLIST_TOKEN` or `INVALID_ALLOWLIST_PATTERN`).
 - **Custom Signatures**: Regular expressions must be syntactically valid (`400 INVALID_SIGNATURE_REGEX`).
 - **Scan & Lease Bounds**: Nested `scan_engine.entropy_threshold` (`2.0–6.0`) and `scan_engine.min_secret_length` (`4–64`) return HTTP `400` on invalid values; `security_enforcement.offline_lease_hours` accepts `1–8760` (default `72`).
 - **Fleet Synchronization**: Successfully updating policy configuration broadcasts an update notification across active agent SSE connections (`/api/v1/fleet/stream`).
@@ -907,6 +910,11 @@ Checks for signed software updates across two supported release channels (`stabl
 #### A. Check Update Channel: `GET /api/v1/ota/check`
 When `?channel=stable` or `?channel=beta` is supplied, the preferred channel is persisted in `crenox-master.db`.
 
+> [!NOTE]
+> **Air-Gapped & Private Mirror Environments**:
+> - Set `CRENOX_OTA_OFFLINE=true` on `crenox-master` to disable all outbound update checks completely (`status: "air_gapped"`). Updates continue offline via sealed binary uploads (`POST /api/v1/ota/upgrade`) and internal LAN workstation pulls (`crenox update`).
+> - Alternatively, set `CRENOX_OTA_MANIFEST_URL` to point `crenox-master` at an internal mirror hosting the signed `manifest.json` and release binaries.
+
 **Request:**
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -917,14 +925,14 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 ```json
 {
   "status": "ok",
-  "current_version": "v0.0.1-beta",
-  "latest_version": "0.0.1-beta",
+  "current_version": "1.0.1-rc.2",
+  "latest_version": "1.0.1-rc.2",
   "up_to_date": true,
-  "channel": "beta",
+  "channel": "enterprise-beta",
   "update_channel": "beta",
   "available_channels": ["stable", "beta"],
   "platform": "linux/amd64",
-  "last_checked": "2026-10-24T15:30:00Z",
+  "last_checked": "2026-12-13T12:00:00Z",
   "verifier_active": true,
   "root_public_key": "<64-char-hex-ed25519-pubkey>",
   "repository_url": "https://github.com/crenoxhq/crenox-pro.git",
@@ -933,7 +941,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 ```
 
 #### B. Air-Gapped Binary Package Upload: `POST /api/v1/ota/upgrade`
-Uploads a sealed release binary (`crenox-master` or `crenox-agent`). The server verifies the executable format (`\x7fELF`, Mach-O, or `MZ`), validates either the embedded Ed25519 binary integrity trailer or a detached `signature` field against the embedded vendor release public key, and performs an atomic binary hot-swap.
+Uploads a sealed release binary (`crenox-master` or `crenox-agent`) completely offline without external network access. The server verifies the executable format (`\x7fELF`, Mach-O, or `MZ`), validates either the embedded Ed25519 release seal or an optional detached `signature` field against the embedded vendor release public key, and either atomically updates the controller or stages `crenox-agent` inside `<db-dir>/agents/` for internal workstation `crenox update` pulls.
 
 **Request:**
 ```bash

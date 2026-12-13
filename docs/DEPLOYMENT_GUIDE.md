@@ -35,14 +35,15 @@ chmod +x /usr/local/bin/crenox-master
 The controller is started using the `serve` command:
 
 ```bash
+CRENOX_ADMIN_PASSWORD="<YOUR_SECURE_ADMIN_PASSWORD>" \
+CRENOX_AGENT_KEY="<ENTERPRISE_CLUSTER_SECRET_KEY>" \
 crenox-master serve \
   -port :8443 \
   -db /var/lib/crenox/crenox-master.db \
   -license /etc/crenox/crenox.lic \
-  -admin-pass "<YOUR_SECURE_ADMIN_PASSWORD>" \
-  -agent-key "<ENTERPRISE_CLUSTER_SECRET_KEY>" \
   -auto-tls
 ```
+*(Prefer `CRENOX_ADMIN_PASSWORD` and `CRENOX_AGENT_KEY` environment variables over `-admin-pass` / `-agent-key` CLI flags in production so secrets do not appear in process lists.)*
 
 #### Core Flags:
 - `-port` (or `-bind`): TCP address and port (default: `:8443`).
@@ -74,7 +75,16 @@ Running `crenox-master` under `systemd` guarantees automated recovery, lifecycle
    chmod 700 /var/lib/crenox /etc/crenox
    ```
 
-2. Create the service definition at `/etc/systemd/system/crenox-master.service`:
+2. Store sensitive controller credentials in a root/service-readable environment file (`/etc/crenox/master.env`, `chmod 600`):
+   ```ini
+   CRENOX_ADMIN_PASSWORD=<ADMIN_PASSWORD>
+   CRENOX_AGENT_KEY=<CLUSTER_SECRET_KEY>
+   ```
+   ```bash
+   chown crenox:crenox /etc/crenox/master.env && chmod 600 /etc/crenox/master.env
+   ```
+
+3. Create the service definition at `/etc/systemd/system/crenox-master.service`:
    ```ini
    [Unit]
    Description=Crenox Pro Central Security Controller
@@ -85,12 +95,11 @@ Running `crenox-master` under `systemd` guarantees automated recovery, lifecycle
    Type=simple
    User=crenox
    Group=crenox
+   EnvironmentFile=/etc/crenox/master.env
    ExecStart=/usr/local/bin/crenox-master serve \
      -port 127.0.0.1:8443 \
      -db /var/lib/crenox/crenox-master.db \
-     -license /etc/crenox/crenox.lic \
-     -admin-pass "<ADMIN_PASSWORD>" \
-     -agent-key "<CLUSTER_SECRET_KEY>"
+     -license /etc/crenox/crenox.lic
 
    Restart=always
    RestartSec=5s
@@ -109,7 +118,7 @@ Running `crenox-master` under `systemd` guarantees automated recovery, lifecycle
    WantedBy=multi-user.target
    ```
 
-3. Enable and activate the service:
+4. Enable and activate the service:
    ```bash
    systemctl daemon-reload
    systemctl enable --now crenox-master.service

@@ -8,11 +8,11 @@ This document details the security posture, vulnerability reporting protocol, co
 
 Security updates and vulnerability patches are actively delivered for supported enterprise releases:
 
-| Release Channel | Supported | Status | Servicing Tier |
+| Release Line | Supported | Status | Servicing Scope |
 | :--- | :---: | :--- | :--- |
-| `1.0.0` (Stable GA / `Protection v1`) | Yes | Active Support | Security patches, maintenance, signature catalog updates |
-| `1.0.1-rc.1` (Pre-Release / `Protection v1.1`) | Yes | Release Candidate | Release candidate validation prior to general availability (`beta` OTA channel) |
-| Prior Releases (`0.x`) | No | End of Life (EOL) | Unsupported |
+| `1.0.x` (Stable GA) | Yes | Active Support | Security patches, maintenance, signature catalog updates |
+| `1.0.1` Pre-Releases (`beta` OTA channel) | Yes | Release Candidate | Pre-GA security and functional validation (no production SLA) |
+| `0.x` | No | End of Life (EOL) | Unsupported — upgrade to `1.0.x` |
 
 ---
 

@@ -123,14 +123,15 @@ Crenox Pro operates as an integrated system consisting of two statically compile
 2. **Obtain License File**: Transmit the generated fingerprint string to the Crenox Commercial Desk (`crenoxhq@proton.me`) to receive your signed commercial license file (`crenox.lic`).
 3. **Start the Controller Service**:
    ```bash
+   CRENOX_ADMIN_PASSWORD="<YOUR_SECURE_ADMIN_PASSWORD>" \
+   CRENOX_AGENT_KEY="<ENTERPRISE_CLUSTER_SECRET_KEY>" \
    ./crenox-master serve \
      -port :8443 \
      -db /var/lib/crenox/crenox-master.db \
      -license /etc/crenox/crenox.lic \
-     -admin-pass "<YOUR_SECURE_ADMIN_PASSWORD>" \
-     -agent-key "<ENTERPRISE_CLUSTER_SECRET_KEY>" \
      -auto-tls
    ```
+   *(Prefer `CRENOX_ADMIN_PASSWORD` and `CRENOX_AGENT_KEY` environment variables in production rather than passing secrets via CLI flags.)*
 4. Access the administrative console at `https://localhost:8443` (or your configured internal domain).
 
 ### 2. Provisioning Developer Workstations
@@ -140,11 +141,12 @@ Crenox Pro operates as an integrated system consisting of two statically compile
 
    **Linux / macOS:**
    ```bash
-   curl -k -sSL https://crenox-master.internal:8443/install.sh | bash -s -- \
+   curl -sSL https://crenox-master.internal:8443/install.sh | bash -s -- \
      --token crx_seat_<48_HEX_TOKEN> \
-     --role "Developer"
+     --role "Developer" \
+     --fingerprint <SHA256_CERT_FINGERPRINT>
    ```
-   *(Note: Include `-k` when connecting to a master controller running with `-auto-tls` self-signed certificates).*
+   *(For production, use an internal CA certificate or pin the controller TLS certificate with `--fingerprint`. Include `-k` only for initial `-auto-tls` lab evaluation.)*
 
    **Windows (PowerShell):**
    ```powershell

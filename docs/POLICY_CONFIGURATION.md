@@ -24,7 +24,7 @@ Crenox Pro resolves configuration directives through a centralized policy hierar
                                     │ Overrides
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │               Tier 3: Built-in Signature Catalogue                     │
-│   • Pre-compiled signature rules catalog (343 rules)                   │
+│   • Pre-compiled signature rules catalog (347 rules)                   │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -81,7 +81,7 @@ custom_signatures:
 
 # 4. Global Allowlists (Tokens, File Paths, and Regex Patterns)
 # Allowlisted secrets are masked on read (e.g., QAWL********efgh) and safely preserved on update.
-# Plaintext revelation requires administrative step-up authentication.
+# Plaintext revelation requires administrative step-up authentication (X-Crenox-Admin-Password header or POST password field).
 # Note: Wildcards (*, ?, [], {}) are prohibited in tokens; allowlist.patterns permits bounded regex classes/quantifiers (e.g., [0-9]+, {32}) while rejecting unconstrained globs (*, ?, .*, .+).
 allowlist:
   tokens:
@@ -113,7 +113,7 @@ scan_engine:
   skip_test_files: true           # Automatically skip test directories
 
 # 6. Custom Alert Notifications & Remediation Instructions
-# Note: YAML import accepts {message, contact} objects; JSON API (GET/PUT /api/v1/config) stores map[rule_id]message_string.
+# YAML import/export preserves both message and contact (stored as notifications and notification_contacts in the JSON API and displayed on blocked commits).
 notifications:
   aws-access-key:
     message: "CRITICAL: Live AWS credentials detected. Rotate access keys in AWS IAM immediately."
@@ -136,7 +136,7 @@ security_enforcement:
 ```
 
 > [!NOTE]
-> By default, `GET /api/v1/config/export` exports allowlist tokens in masked format. To export tokens in plaintext for backup or migration, specify `?unmasked=true`.
+> By default, `GET /api/v1/config/export` exports allowlist tokens in masked format. To export tokens in plaintext for backup or migration, specify `?unmasked=true` alongside step-up authentication (`X-Crenox-Admin-Password`).
 >
 > **File Size Behavior (`max_file_size_bytes`) & `exclude_paths`**:
 > - On **licensed workstations**, `max_file_size_bytes` does **not** skip scanning oversized files — all files are inspected regardless of size. Files exceeding this threshold automatically switch from in-memory scanning to constant-memory `64 KB` streaming (`ScanReader`). Only **un-enrolled evaluation mode** enforces a hard `512 KB` per-file staged limit.
@@ -146,7 +146,7 @@ security_enforcement:
 
 ## 3. Built-in Detection Signature Index
 
-The engine comes equipped with 343 pre-compiled signatures (`268` core + `75` Pro) organized into 9 enterprise security categories:
+The engine comes equipped with 347 pre-compiled signatures (`272` core + `75` Pro) organized into 9 enterprise security categories:
 
 ### 3.1 Cloud Providers & Infrastructure
 | Rule ID | Description | Prefix Filter | Default Severity |

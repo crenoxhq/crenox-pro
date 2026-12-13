@@ -37,7 +37,7 @@ curl -k -sSL https://crenox-master.internal:8443/install.sh | bash -s -- \
 ```powershell
 & ([scriptblock]::Create((iwr -useb https://crenox-master.internal:8443/install.ps1).Content)) -Token crx_seat_<48_HEX_TOKEN>
 ```
-*(For `-auto-tls` controllers, `install_command_win` prepends `[System.Net.ServicePointManager]::ServerCertificateValidationCallback = {$true};` before `iwr -useb` and `/install.ps1` sets `[switch]$Insecure = true` automatically; otherwise configure CA trust or pass `-Insecure`).*
+*(For `-auto-tls` controllers, `install_command_win` prepends `[System.Net.ServicePointManager]::ServerCertificateValidationCallback = {$true};` before `iwr -useb` and `/install.ps1` sets `[switch]$Insecure = $true` automatically; otherwise configure CA trust or pass `-Insecure`).*
 
 ---
 
